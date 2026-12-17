@@ -5,6 +5,51 @@ document.documentElement.classList.add('js');
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 const prefersReduced = () => reduceMotionQuery.matches;
+const root = document.documentElement;
+
+/* ------------------------------------------------------------------ Modes Obsidienne / Albâtre */
+// Le mode est appliqué avant le premier rendu par un court script dans <head> ; ici on gère
+// le bouton (en-tête et menu mobile), la mémorisation et la synchronisation entre onglets.
+const THEME_KEY = 'nr-theme';
+const THEME_NAMES = { obsidienne: 'Obsidienne', albatre: 'Albâtre' };
+const currentTheme = () => (root.getAttribute('data-theme') === 'albatre' ? 'albatre' : 'obsidienne');
+const themeToggles = [...document.querySelectorAll('[data-theme-toggle]')];
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+const syncThemeUI = () => {
+  const light = currentTheme() === 'albatre';
+  themeToggles.forEach(button => {
+    button.hidden = false;
+    button.setAttribute('aria-pressed', String(light));
+    button.title = light ? 'Revenir au mode Obsidienne' : 'Passer au mode Albâtre';
+  });
+  if (themeMeta) themeMeta.setAttribute('content', light ? '#F5F0E6' : '#0B0A09');
+};
+const applyTheme = name => {
+  if (name === 'albatre') root.setAttribute('data-theme', 'albatre');
+  else root.removeAttribute('data-theme');
+  syncThemeUI();
+  window.dispatchEvent(new CustomEvent('nr:themechange', { detail: { theme: currentTheme() } }));
+};
+const setTheme = name => {
+  const next = name === 'albatre' ? 'albatre' : 'obsidienne';
+  try { localStorage.setItem(THEME_KEY, next); } catch (error) { /* navigation privée : le choix vaut pour la page */ }
+  if (next === currentTheme()) return next;
+  // Fondu enchaîné entre les deux matières (View Transitions), immédiat en mouvement réduit
+  if (document.startViewTransition && !prefersReduced() && !document.hidden) {
+    root.classList.add('theme-fading');
+    const transition = document.startViewTransition(() => applyTheme(next));
+    transition.finished.finally(() => root.classList.remove('theme-fading'));
+  } else {
+    applyTheme(next);
+  }
+  return next;
+};
+const toggleTheme = () => setTheme(currentTheme() === 'albatre' ? 'obsidienne' : 'albatre');
+themeToggles.forEach(button => button.addEventListener('click', toggleTheme));
+window.addEventListener('storage', event => {
+  if (event.key === THEME_KEY) applyTheme(event.newValue === 'albatre' ? 'albatre' : 'obsidienne');
+});
+syncThemeUI();
 
 /* ------------------------------------------------------------------ Menu */
 const header = document.querySelector('.site-header');
@@ -36,7 +81,7 @@ if (menuButton && navigation) {
     if (event.key === 'Escape') closeMenu(true);
     // Garder le focus dans le menu ouvert (mobile)
     if (event.key === 'Tab' && navigation.classList.contains('is-open')) {
-      const items = [menuButton, ...navigation.querySelectorAll('a')];
+      const items = [menuButton, ...[...navigation.querySelectorAll('a, button')].filter(item => !item.hidden && item.offsetParent !== null)];
       const first = items[0];
       const last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -55,13 +100,71 @@ if (menuButton && navigation) {
   syncMenu();
 }
 
-/* Lien actif dans la navigation */
+/* ------------------------------------------------------------------ Navigation active */
+// Page courante (aria-current="page"), rubrique d'appartenance des pages projet, et sur
+// l'accueil un « scroll-spy » qui suit la section lue. Un filet champagne glisse sous le lien actif.
 if (navigation) {
   const here = location.pathname.split('/').pop() || 'index.html';
+  const links = [...navigation.querySelectorAll('a:not(.nav-contact)')];
+  const indicator = document.createElement('span');
+  indicator.className = 'nav-indicator';
+  indicator.setAttribute('aria-hidden', 'true');
+  navigation.appendChild(indicator);
+  let activeLink = null;
+  const placeIndicator = () => {
+    if (!activeLink || !activeLink.offsetWidth) { navigation.classList.remove('has-active'); return; }
+    indicator.style.setProperty('--x', `${activeLink.offsetLeft + 2}px`);
+    indicator.style.setProperty('--w', `${Math.max(0, activeLink.offsetWidth - 4)}px`);
+    navigation.classList.add('has-active');
+  };
+  const setActive = link => {
+    if (link === activeLink) return;
+    links.forEach(item => item.classList.toggle('is-active', item === link));
+    activeLink = link;
+    placeIndicator();
+  };
   navigation.querySelectorAll('a').forEach(link => {
     const target = link.getAttribute('href').split('#')[0].split('/').pop();
     if (target === here && !link.getAttribute('href').includes('#')) link.setAttribute('aria-current', 'page');
   });
+  const pageLink = links.find(link => link.getAttribute('aria-current') === 'page');
+  const isProjectPage = /^page-(nrclip|liaison|youtube|portfolio)$/.test([...document.body.classList].find(name => /^page-(?!inner)/.test(name)) || '');
+  const contactLink = navigation.querySelector('.nav-contact');
+  if (pageLink) setActive(pageLink);
+  else if (isProjectPage) setActive(links.find(link => /#projets$/.test(link.getAttribute('href'))) || null);
+
+  // Accueil : section lue = la dernière dont le haut a franchi 40 % de la fenêtre
+  const spied = document.body.classList.contains('page-home')
+    ? links.map(link => {
+        const hash = link.getAttribute('href').split('#')[1];
+        const section = hash && document.getElementById(hash);
+        return section ? { link, section } : null;
+      }).filter(Boolean)
+    : [];
+  const contactSection = spied.length ? document.getElementById('contact') : null;
+  const spy = () => {
+    const line = window.innerHeight * 0.4;
+    let current = null;
+    spied.forEach(entry => {
+      const rect = entry.section.getBoundingClientRect();
+      if (rect.top <= line && rect.bottom > line) current = entry.link;
+    });
+    setActive(current);
+    if (contactLink && contactSection) {
+      const rect = contactSection.getBoundingClientRect();
+      contactLink.classList.toggle('is-active', rect.top <= line && rect.bottom > 0);
+    }
+  };
+  if (spied.length) {
+    let spyFrame = 0;
+    window.addEventListener('scroll', () => {
+      if (!spyFrame) spyFrame = requestAnimationFrame(() => { spyFrame = 0; spy(); });
+    }, { passive: true });
+    spy();
+  }
+  window.addEventListener('resize', placeIndicator, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeIndicator);
+  window.addEventListener('load', placeIndicator);
 }
 
 /* ------------------------------------------------------------------ Formulaire */
@@ -181,7 +284,7 @@ const autoReveal = [
   ['main .section-note', 'rule'],
   ['.section-head', 'line'],
   ['.personal-photos figure, .interest-row > img, .liaison-screens, .nrclip-demo video, .case-visual', 'mask'],
-  ['.project-card, .metric, .timeline-list > li, .skills-list > article, .feature-list > article, .choices-list > article, .story-steps > article, .video-examples > a, .about-values article, .interest-row > div, .investment-detail, .music-note, .investment-preview, .next-project, .about-bottom, #contact-form, .channel, .business-story, .contact-links, .lost-trace, .case-aside', 'up']
+  ['.project-card, .metric, .timeline-list > li, .legal-page section, .footer-cta > p, .footer-name, .skills-list > article, .feature-list > article, .choices-list > article, .story-steps > article, .video-examples > a, .about-values article, .interest-row > div, .investment-detail, .music-note, .investment-preview, .next-project, .about-bottom, #contact-form, .channel, .business-story, .contact-links, .lost-trace, .case-aside', 'up']
 ];
 // Titres : chaque mot est placé derrière un masque pour une montée « éditoriale ».
 // Les retours à la ligne (<br>) et la lecture par les lecteurs d'écran sont conservés.
@@ -368,7 +471,9 @@ if (terminal) {
       ['  ping youtube        ', { text: 'ma chaîne Anyme Rediffs', cls: 't-muted' }],
       ['  ls projets          ', { text: 'mes réalisations', cls: 't-muted' }],
       ['  cat stack           ', { text: 'les outils que j’utilise', cls: 't-muted' }],
-      ['  contact             ', { text: 'm’écrire', cls: 't-muted' }],
+      ['  stats               ', { text: 'les repères chiffrés', cls: 't-muted' }],
+      ['  theme               ', { text: 'basculer Obsidienne / Albâtre', cls: 't-muted' }],
+      ['  contact             ', { text: 'mes canaux et le formulaire', cls: 't-muted' }],
       ['  effacer             ', { text: 'vider l’écran', cls: 't-muted' }]
     ],
     whoami: () => [
@@ -408,16 +513,34 @@ if (terminal) {
       [{ text: '# Réseaux', cls: 't-muted' }],
       ['BUT Réseaux & Télécommunications, alternance chez Orange']
     ],
+    stats: () => [
+      [{ text: '# Repères vérifiés, mis à jour en décembre 2026', cls: 't-muted' }],
+      ['  abonnés YouTube   ', { text: '40 000+', cls: 't-accent' }, { text: '  (Anyme Rediffs)', cls: 't-muted' }],
+      ['  générés           ', { text: 'près de 10 000 €', cls: 't-warm' }, { text: '  grâce à la création de contenu', cls: 't-muted' }],
+      ['  formation         ', { text: '3e année', cls: 't-accent' }, { text: '  BUT Réseaux & Télécoms', cls: 't-muted' }],
+      ['  alternance        ', { text: 'Orange', cls: 't-accent' }, { text: '  depuis septembre 2025', cls: 't-muted' }]
+    ],
+    theme: () => {
+      const next = toggleTheme();
+      return [
+        ['Changement de matière… ', { text: 'ok', cls: 't-ok' }],
+        ['Mode actif : ', { text: THEME_NAMES[next], cls: 't-accent' }, { text: next === 'albatre' ? '  (albâtre et encre d’obsidienne)' : '  (obsidienne et filets champagne)', cls: 't-muted' }],
+        [{ text: 'Votre choix est mémorisé. Retapez « theme » pour revenir.', cls: 't-muted' }]
+      ];
+    },
     contact: () => {
       const target = document.getElementById('contact');
-      if (target) setTimeout(() => target.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth' }), 700);
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth' }), 1400);
       return [
         ['Ouverture du canal… ', { text: 'connecté', cls: 't-ok' }],
-        [{ text: 'Écrire un message', href: `${base}index.html#contact` }, { text: '  ou  ', cls: 't-muted' }, { text: 'LinkedIn', href: 'https://www.linkedin.com/in/nathan-rebourg-901783333', external: true }]
+        ['  LinkedIn  ', { text: 'linkedin.com/in/nathan-rebourg-901783333', href: 'https://www.linkedin.com/in/nathan-rebourg-901783333', external: true }],
+        ['  GitHub    ', { text: 'github.com/Nathanrebourg', href: 'https://github.com/Nathanrebourg', external: true }],
+        ['  YouTube   ', { text: 'youtube.com/@AnymeRediffs', href: 'https://www.youtube.com/@AnymeRediffs', external: true }],
+        [{ text: 'Direction le formulaire… ', cls: 't-muted' }, { text: 'Écrire un message', href: `${base}index.html#contact` }]
       ];
     }
   };
-  const ALIASES = { help: 'aide', '?': 'aide', 'ls': 'ls projets', 'traceroute': 'traceroute parcours', 'ping': 'ping youtube', 'stack': 'cat stack', 'cat': 'cat stack', 'qui': 'whoami' };
+  const ALIASES = { help: 'aide', '?': 'aide', 'ls': 'ls projets', 'traceroute': 'traceroute parcours', 'ping': 'ping youtube', 'stack': 'cat stack', 'cat': 'cat stack', 'qui': 'whoami', 'stat': 'stats', 'chiffres': 'stats', 'thème': 'theme', 'mode': 'theme', 'albâtre': 'theme', 'albatre': 'theme', 'obsidienne': 'theme' };
 
   const renderLine = segments => {
     const line = document.createElement('p');
@@ -455,7 +578,12 @@ if (terminal) {
         await print([[{ text: 'Permission refusée.', cls: 't-warm' }, ' Mais la commande « contact » est ouverte à tous.']]);
         return;
       }
-      const key = COMMANDS[command] ? command : ALIASES[command];
+      const themeArg = command.match(/^(?:theme|thème|mode) (albâtre|albatre|clair|obsidienne|sombre)$/);
+      if (themeArg) {
+        const wanted = /^(albâtre|albatre|clair)$/.test(themeArg[1]) ? 'albatre' : 'obsidienne';
+        if (wanted === currentTheme()) { await print([['Mode déjà actif : ', { text: THEME_NAMES[wanted], cls: 't-accent' }]]); return; }
+      }
+      const key = themeArg ? 'theme' : (COMMANDS[command] ? command : ALIASES[command]);
       if (key) await print(COMMANDS[key]());
       else await print([[{ text: `Commande introuvable : ${raw.trim().slice(0, 40)}.`, cls: 't-warm' }, ' Tapez « aide » pour la liste.']]);
     });
@@ -561,12 +689,67 @@ if (finePointer.matches && !prefersReduced()) {
 
 /* ------------------------------------------------------------------ Ouverture : passer le monogramme */
 // Un geste ou une touche pendant l'ouverture (≈ 1,15 s) la fait disparaître aussitôt.
-if (performance.now() < 1100 && !prefersReduced()) {
+if (performance.now() < 1100 && !prefersReduced() && !root.classList.contains('intro-seen')) {
   const skipIntro = () => {
     if (performance.now() < 1150) document.documentElement.classList.add('intro-skip');
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type => window.removeEventListener(type, skipIntro));
   };
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type => window.addEventListener(type, skipIntro, { passive: true }));
+}
+
+/* ------------------------------------------------------------------ Parallaxe douce des écrins */
+// Les visuels de projet et les cadres média glissent de quelques pixels selon leur position
+// dans la fenêtre. Propriété CSS « translate » (composée sur le GPU, indépendante des
+// « transform » de survol et d'apparition). Amplitude plafonnée, rien en mouvement réduit.
+const parallaxTargets = [
+  ['.project-card .art-link', 0.05],
+  ['.case-visual', 0.045],
+  ['.nrclip-demo .media-frame', 0.035],
+  ['.liaison-screens a img', -0.05, true],
+  ['.portrait-frame img', -0.06, true],
+  ['.personal-photos figure:nth-child(1)', 0.03],
+  ['.personal-photos figure:nth-child(2)', 0.07],
+  ['.interest-row > img', 0.045],
+  ['.channel-wall li:nth-child(odd)', 0.035],
+  ['.channel-wall li:nth-child(even)', -0.025]
+];
+const parallaxItems = [];
+parallaxTargets.forEach(([selector, speed, inner]) => {
+  document.querySelectorAll(selector).forEach(element => {
+    element.setAttribute(inner ? 'data-parallax-inner' : 'data-parallax', '');
+    parallaxItems.push({ element, speed, inner: Boolean(inner), offset: 0 });
+  });
+});
+if (parallaxItems.length) {
+  let parallaxFrame = 0;
+  const maxShift = () => (window.innerWidth < 861 ? 14 : 28);
+  const updateParallax = () => {
+    parallaxFrame = 0;
+    if (prefersReduced()) return;
+    const viewport = window.innerHeight;
+    const limit = maxShift();
+    const factor = window.innerWidth < 861 ? 0.55 : 1;
+    parallaxItems.forEach(item => {
+      const rect = item.element.getBoundingClientRect();
+      // Position « au repos » : on retire le décalage déjà appliqué pour éviter toute rétroaction
+      const top = rect.top - item.offset;
+      if (top > viewport * 1.4 || top + rect.height < -viewport * 0.4) return;
+      const distance = top + rect.height / 2 - viewport / 2;
+      const cap = item.inner ? Math.min(limit, 12) : limit;
+      const offset = Math.max(-cap, Math.min(cap, -distance * item.speed * factor));
+      if (Math.abs(offset - item.offset) < 0.1) return;
+      item.offset = offset;
+      item.element.style.translate = `0 ${offset.toFixed(1)}px`;
+    });
+  };
+  const requestParallax = () => { if (!parallaxFrame) parallaxFrame = requestAnimationFrame(updateParallax); };
+  window.addEventListener('scroll', requestParallax, { passive: true });
+  window.addEventListener('resize', requestParallax, { passive: true });
+  reduceMotionQuery.addEventListener('change', () => {
+    if (prefersReduced()) parallaxItems.forEach(item => { item.offset = 0; item.element.style.translate = ''; });
+    else requestParallax();
+  });
+  requestParallax();
 }
 
 /* ------------------------------------------------------------------ Transitions entre pages */
@@ -607,6 +790,12 @@ const initSilk = canvas => {
   let lines = 0, step = 10;
   let running = false, visible = true, rafId = 0, lastFrame = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, active: false, strength: 0 };
+  // Teintes des filets : champagne sur obsidienne, bronze et champagne chaud sur albâtre
+  const palettes = {
+    obsidienne: { core: [236, 216, 170], coreA: 0.30, coreBoost: 0.32, mid: 'rgba(216, 191, 138, .17)', edge: 'rgba(200, 169, 110, .055)' },
+    albatre: { core: [150, 112, 54], coreA: 0.34, coreBoost: 0.26, mid: 'rgba(160, 124, 68, .2)', edge: 'rgba(122, 92, 46, .075)' }
+  };
+  let palette = palettes[currentTheme()];
 
   const build = () => {
     const rect = host.getBoundingClientRect();
@@ -637,9 +826,9 @@ const initSilk = canvas => {
 
     const radius = Math.max(width, height) * (small ? 0.55 : 0.42);
     const light = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, radius);
-    light.addColorStop(0, `rgba(236, 216, 170, ${0.30 + 0.32 * pointer.strength})`);
-    light.addColorStop(0.35, 'rgba(216, 191, 138, .17)');
-    light.addColorStop(1, 'rgba(200, 169, 110, .055)');
+    light.addColorStop(0, `rgba(${palette.core.join(', ')}, ${palette.coreA + palette.coreBoost * pointer.strength})`);
+    light.addColorStop(0.35, palette.mid);
+    light.addColorStop(1, palette.edge);
     ctx.strokeStyle = light;
     ctx.lineWidth = small ? 0.6 : 0.7;
 
@@ -706,6 +895,10 @@ const initSilk = canvas => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
   reduceMotionQuery.addEventListener('change', () => {
     if (prefersReduced()) { stop(); staticFrame(); } else start();
+  });
+  window.addEventListener('nr:themechange', () => {
+    palette = palettes[currentTheme()];
+    if (!running) staticFrame();
   });
 
   if (finePointer.matches) {

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>/* Thème et ouverture, appliqués avant le premier rendu (aucun flash) */(function(d){try{if(localStorage.getItem("nr-theme")==="albatre")d.setAttribute("data-theme","albatre")}catch(e){}try{if(sessionStorage.getItem("nr-intro"))d.classList.add("intro-seen");else sessionStorage.setItem("nr-intro","1")}catch(e){}})(document.documentElement);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Développer. Automatiser. Créer. — Nathan Rebourg</title>
 <meta name="description" content="Portfolio de Nathan Rebourg : développement, automatisation, création de contenu et parcours en réseaux et télécommunications.">
@@ -43,7 +44,9 @@
       <a href="index.html#parcours">Parcours</a>
       <a href="pages/a-propos.html">À propos</a>
       <a class="nav-contact" href="index.html#contact">Discutons</a>
+      <button class="theme-toggle theme-toggle--menu" type="button" data-theme-toggle aria-pressed="false" hidden><span class="theme-toggle-text">Mode Albâtre</span><span class="theme-switch" aria-hidden="true"></span></button>
     </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Mode Albâtre (clair)" hidden><span class="theme-dial" aria-hidden="true"></span></button>
   </div>
 </header>
 <main id="contenu">
@@ -372,9 +375,11 @@
           <button type="button" data-cmd="ping youtube">ping youtube</button>
           <button type="button" data-cmd="ls projets">ls projets</button>
           <button type="button" data-cmd="cat stack">cat stack</button>
+          <button type="button" data-cmd="stats">stats</button>
+          <button type="button" data-cmd="theme">theme</button>
           <button type="button" data-cmd="contact">contact</button>
         </div>
-        <p id="terminal-help" class="visually-hidden">Commandes disponibles : whoami, traceroute parcours, ping youtube, ls projets, cat stack, contact, effacer, aide.</p>
+        <p id="terminal-help" class="visually-hidden">Commandes disponibles : whoami, traceroute parcours, ping youtube, ls projets, cat stack, stats, theme, contact, effacer, aide.</p>
       </div>
     </div>
   </section>

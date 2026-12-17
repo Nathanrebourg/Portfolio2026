@@ -1,3 +1,71 @@
+# Passe de finition 2026 : Obsidienne / Albâtre
+
+Passe de polissage sur le thème « Maison », sans changer le contenu : textes, chiffres (40 000+ abonnés, près de 10 000 €), deux mentions `[À COMPLÉTER …]`, formulaire Formspree, CV, vidéo NRclip, liens, balises OG et script de base de la 404 (PR #2) sont conservés à l’identique.
+
+### Image de partage
+- `assets/partage-nathan-rebourg.png` est refaite en 1200 × 630 px. Elle est rendue avec Playwright à partir d’un HTML/SVG temporaire (hors dépôt), en Cormorant Garamond et Plus Jakarta Sans, après `document.fonts.ready`. Le rendu est fait en ×2, puis réduit en Lanczos.
+- **Composition** :
+  - fond obsidienne et filets guillochés champagne ;
+  - cadre de 1 px avec équerres ;
+  - sceau « nr. » dans une lunette graduée, entourée de « Réseaux — Code — Contenu — Entreprendre » ;
+  - « Nathan Rebourg. » en ivoire ;
+  - « Des idées. Du code. Du concret. » et le micro-titre « Réseaux & Télécoms · Alternant Orange · YouTube ».
+
+### Ouverture intelligente
+- Un court script dans `<head>`, entouré de `try/catch` pour la navigation privée, réserve le monogramme « nr. » à la première page de la session (`sessionStorage`).
+- Sur les pages suivantes, la classe `intro-seen` remplace l’ouverture par un simple voile qui se lève en 0,7 s, dans le prolongement du voile de sortie. Les animations du héros et des titres démarrent plus tôt.
+
+### Modes Obsidienne / Albâtre
+- **Sélecteur discret** :
+  - dans l’en-tête : un cadran mi-plein qui pivote, avec une « couronne » champagne ;
+  - dans le menu mobile : une ligne « Mode Albâtre » avec un interrupteur ;
+  - `aria-pressed` et `title` sont mis à jour. Le bouton reste masqué sans JavaScript.
+- **Aucun flash au chargement** : le même script de `<head>` (sur toutes les pages, 404 et redirections comprises) pose `data-theme="albatre"` sur `<html>` avant le rendu. Le choix est mémorisé dans `localStorage` (avec `try/catch`) et synchronisé entre onglets. La balise `theme-color` suit le mode.
+- **Fondu entre les modes** : View Transitions, immédiat en mouvement réduit.
+- **Architecture** :
+  - les couleurs codées en dur sont devenues des jetons RVB (`--ivory-rgb`, `--obsidian-rgb`, `--gold-rgb`, `--gold2-rgb`) ;
+  - Albâtre inverse les matières par jetons ;
+  - le téléphone NRclip et les miniatures vidéo gardent leur matière sombre.
+- **Palette Albâtre** :
+  - fond `#F5F0E6` ;
+  - surfaces `#EFE9DC` et `#EAE2D3` ;
+  - encre `#141210` ;
+  - texte secondaire `#4F473D` (7,1:1 sur `#EAE2D3`) ;
+  - texte discret `#5E564C` (5,6:1) ;
+  - bronze `#7A5C2E` (4,8:1) et `#6B4F24` (5,9:1).
+- **Fond animé** : les ondes passent en bronze et champagne chaud sur l’albâtre, en direct, image fixe comprise en mouvement réduit.
+
+### Micro-interactions
+- **Navigation active** : un filet champagne avec un losange glisse sous le lien actif.
+  - Accueil : suivi de la section lue (Projets, Entrepreneuriat, Parcours) ; « Discutons » s’allume sur le contact.
+  - Pages intérieures : page courante (`aria-current="page"`), et « Projets » sur les études de cas.
+- **Progression de lecture** : filet net de 2 px en haut de l’écran, champagne ou bronze selon le mode.
+- **Parallaxe douce** : visuels de projet, cadres média, portrait, photos et miniatures. Elle utilise la propriété `translate` (composée par le GPU, indépendante des `transform` de survol), avec une amplitude plafonnée. Elle est coupée en mouvement réduit.
+- **Terminal** : trois nouvelles commandes, `aide` et les boutons rapides sont mis à jour, toutes les commandes existantes sont conservées.
+  - `theme` (ou `theme albâtre` / `theme obsidienne`) change de mode en direct ;
+  - `stats` affiche les repères vérifiés ;
+  - `contact` affiche LinkedIn, GitHub et YouTube, puis rejoint le formulaire.
+
+### Pages intérieures
+- **Chorégraphie d’ouverture** : après le titre lettre par lettre, retour, sous-titre, description et étiquettes apparaissent en cascade. Même principe pour l’introduction et le portrait (rideau) de la page À propos, la confidentialité et la 404.
+- **Écrins média** : équerres champagne sur la vidéo NRclip, les aperçus Liaison et les visuels YouTube et portfolio.
+- **Pied de page** : il apparaît au défilement, sans perdre le balayage doré du nom.
+- **Corrections** :
+  - les micro-titres des études de cas étaient écrasés en texte courant gris par une règle plus spécifique ;
+  - les jambages italiques (« g », « p ») étaient rognés par le masque des titres.
+- **Confidentialité** : une phrase mentionne la mémorisation locale du mode et de l’ouverture.
+
+### Vérifications (Playwright, Chromium headless)
+- Toutes les pages et la 404 (à la racine et sous `/Portfolio2026/`) ont été testées en Obsidienne et en Albâtre, à 1440 px et 390 px :
+  - 0 erreur JavaScript ;
+  - 0 ressource en échec ;
+  - 0 élément `[data-reveal]` resté masqué ;
+  - 0 débordement horizontal ;
+  - 0 texte sous le seuil WCAG AA (audit des couleurs calculées).
+- Seules exceptions, dues à la 404 elle-même : le statut HTTP 404 de la page et les sondes `HEAD` de la PR #2 sont journalisés par Chrome. Le comportement est identique à avant ; la base reste correcte à la racine et sous `/Portfolio2026/`.
+
+---
+
 # Thème luxe 2026 : « Maison »
 
 Nouvelle direction artistique appliquée à toutes les pages (`index.html`, `404.html`, `pages/*.html`), sans changer la structure du site : il reste statique (HTML, CSS et JS vanilla, sans build). Ce thème remplace le thème « Signal » décrit plus bas.

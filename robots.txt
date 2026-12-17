@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nathanrebourg.github.io/Portfolio2026/sitemap.xml

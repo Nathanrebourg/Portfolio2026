@@ -1,5 +1,5 @@
 'use strict';
-/* Nathan Rebourg — Portfolio 2026 · interactions « Signal » (vanilla JS, sans dépendance) */
+/* Nathan Rebourg — Portfolio 2026 · interactions du thème « Maison » (vanilla JS, sans dépendance) */
 document.documentElement.classList.add('js');
 
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,17 +107,27 @@ if (form && window.fetch) {
 const progressBar = document.querySelector('.progress span');
 const timeline = document.querySelector('.timeline-list');
 let scrollTicking = false;
+let lastY = window.scrollY;
 const onScroll = () => {
   const doc = document.documentElement;
   const max = doc.scrollHeight - window.innerHeight;
   const y = window.scrollY;
   if (progressBar) progressBar.style.setProperty('--p', max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
-  if (header) header.classList.toggle('is-scrolled', y > 24);
+  if (header) {
+    header.classList.toggle('is-scrolled', y > 24);
+    // L'en-tête s'efface en descendant et revient dès que l'on remonte
+    const menuOpen = document.body.classList.contains('menu-open');
+    if (Math.abs(y - lastY) > 6) {
+      header.classList.toggle('is-hidden', !menuOpen && y > lastY && y > 420);
+      lastY = y;
+    }
+  }
   if (timeline) {
     const rect = timeline.getBoundingClientRect();
     const start = window.innerHeight * 0.7;
     const fill = Math.min(1, Math.max(0, (start - rect.top) / rect.height));
-    timeline.parentElement.style.setProperty('--fill', fill.toFixed(3));
+    // Partagé par le filet, le losange et le cadran de la colonne de gauche
+    (timeline.closest('.journey') || timeline.parentElement).style.setProperty('--fill', fill.toFixed(3));
     // Chaque étape s'allume quand le signal l'atteint
     const reached = start - rect.top;
     timeline.querySelectorAll(':scope > li').forEach(item => {
@@ -168,12 +178,41 @@ if (!prefersReduced()) {
 /* ------------------------------------------------------------------ Apparitions au défilement */
 const autoReveal = [
   ['main h2:not(.visually-hidden)', 'sweep'],
-  ['.project-card, .metric, .timeline-list > li, .skills-list > article, .feature-list > article, .choices-list > article, .story-steps > article, .video-examples > a, .about-values article, .interest-row, .investment-detail, .music-note, .personal-photos figure, .investment-preview, .next-project, .about-bottom, #contact-form, .liaison-screens, .nrclip-demo video, .case-visual', 'up']
+  ['main .section-note', 'rule'],
+  ['.section-head', 'line'],
+  ['.personal-photos figure, .interest-row > img, .liaison-screens, .nrclip-demo video, .case-visual', 'mask'],
+  ['.project-card, .metric, .timeline-list > li, .skills-list > article, .feature-list > article, .choices-list > article, .story-steps > article, .video-examples > a, .about-values article, .interest-row > div, .investment-detail, .music-note, .investment-preview, .next-project, .about-bottom, #contact-form, .channel, .business-story, .contact-links, .lost-trace, .case-aside', 'up']
 ];
+// Titres : chaque mot est placé derrière un masque pour une montée « éditoriale ».
+// Les retours à la ligne (<br>) et la lecture par les lecteurs d'écran sont conservés.
+const splitWords = heading => {
+  let index = 0;
+  const walk = node => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const fragment = document.createDocumentFragment();
+      node.textContent.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { fragment.appendChild(document.createTextNode(' ')); return; }
+        const mask = document.createElement('span');
+        mask.className = 'w';
+        const inner = document.createElement('span');
+        inner.textContent = part;
+        mask.style.setProperty('--wi', index++);
+        mask.appendChild(inner);
+        fragment.appendChild(mask);
+      });
+      node.replaceWith(fragment);
+    } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'BR') {
+      [...node.childNodes].forEach(walk);
+    }
+  };
+  [...heading.childNodes].forEach(walk);
+};
 autoReveal.forEach(([selector, kind]) => {
   document.querySelectorAll(selector).forEach(element => {
-    if (element.closest('.hero') || element.hasAttribute('data-reveal')) return;
+    if (element.closest('.hero, .terminal') || element.hasAttribute('data-reveal')) return;
     element.setAttribute('data-reveal', kind);
+    if (kind === 'sweep') splitWords(element);
   });
 });
 // Décalage en cascade à l'intérieur d'un même groupe
@@ -218,7 +257,8 @@ const visibilityObserver = 'IntersectionObserver' in window
 const whenVisible = (element, callback) => {
   if (!visibilityObserver || prefersReduced()) { callback(element); return; }
   pending.set(element, callback);
-  const watched = element.getAttribute('data-reveal') === 'sweep' && element.parentElement ? element.parentElement : element;
+  const kind = element.getAttribute('data-reveal');
+  const watched = (kind === 'sweep' || kind === 'mask') && element.parentElement ? element.parentElement : element;
   if (!observedBy.has(watched)) { observedBy.set(watched, []); visibilityObserver.observe(watched); }
   observedBy.get(watched).push(element);
 };
@@ -461,7 +501,7 @@ if (finePointer.matches && !prefersReduced()) {
         const y = (event.clientY - rect.top) / rect.height;
         card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
         card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-        card.style.transform = `perspective(1100px) rotateX(${((0.5 - y) * 6).toFixed(2)}deg) rotateY(${((x - 0.5) * 7).toFixed(2)}deg)`;
+        card.style.transform = `perspective(1400px) rotateX(${((0.5 - y) * 2.4).toFixed(2)}deg) rotateY(${((x - 0.5) * 3).toFixed(2)}deg)`;
       });
     });
     card.addEventListener('pointerleave', () => {
@@ -484,7 +524,7 @@ if (finePointer.matches && !prefersReduced()) {
       const rect = button.getBoundingClientRect();
       const dx = event.clientX - (rect.left + rect.width / 2);
       const dy = event.clientY - (rect.top + rect.height / 2);
-      button.style.transform = `translate(${(dx * 0.22).toFixed(1)}px, ${(dy * 0.32).toFixed(1)}px)`;
+      button.style.transform = `translate(${(dx * 0.14).toFixed(1)}px, ${(dy * 0.22).toFixed(1)}px)`;
     });
     button.addEventListener('pointerleave', () => { button.style.transform = ''; });
   });
@@ -493,194 +533,152 @@ if (finePointer.matches && !prefersReduced()) {
   const cursor = document.createElement('div');
   cursor.className = 'cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(cursor);
+  const dot = document.createElement('div');
+  dot.className = 'cursor-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  document.body.append(cursor, dot);
   let cx = -100, cy = -100, tx = -100, ty = -100, cursorFrame = 0;
   const follow = () => {
-    cx += (tx - cx) * 0.2;
-    cy += (ty - cy) * 0.2;
+    cx += (tx - cx) * 0.14;
+    cy += (ty - cy) * 0.14;
     cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
     cursorFrame = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.2 ? requestAnimationFrame(follow) : 0;
   };
   document.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse') return;
     tx = event.clientX; ty = event.clientY;
+    dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
     cursor.classList.add('is-visible');
+    dot.classList.add('is-visible');
     cursor.classList.toggle('is-hover', Boolean(event.target.closest('a, button, label, select, input, textarea, video')));
     if (!cursorFrame) cursorFrame = requestAnimationFrame(follow);
   }, { passive: true });
   document.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
   document.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
-  document.documentElement.addEventListener('pointerleave', () => cursor.classList.remove('is-visible'));
+  document.documentElement.addEventListener('pointerleave', () => { cursor.classList.remove('is-visible'); dot.classList.remove('is-visible'); });
 }
 
-/* ------------------------------------------------------------------ Héros : réseau vivant sur canvas */
-const initNetwork = canvas => {
+
+/* ------------------------------------------------------------------ Ouverture : passer le monogramme */
+// Un geste ou une touche pendant l'ouverture (≈ 1,15 s) la fait disparaître aussitôt.
+if (performance.now() < 1100 && !prefersReduced()) {
+  const skipIntro = () => {
+    if (performance.now() < 1150) document.documentElement.classList.add('intro-skip');
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type => window.removeEventListener(type, skipIntro));
+  };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(type => window.addEventListener(type, skipIntro, { passive: true }));
+}
+
+/* ------------------------------------------------------------------ Transitions entre pages */
+// Un voile d'obsidienne bordé d'un filet champagne remonte avant de quitter la page ;
+// la page suivante le lève à son tour (CSS). Ignoré en mouvement réduit, pour les liens
+// externes, les téléchargements, les nouveaux onglets et les ancres de la même page.
+const samePath = path => path.replace(/index\.html$/, '');
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href]');
+  if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+  let url;
+  try { url = new URL(link.href, location.href); } catch (error) { return; }
+  if (url.origin !== location.origin || !/(\.html?|\/)$/.test(url.pathname)) return;
+  if (samePath(url.pathname) === samePath(location.pathname) && url.search === location.search) return;
+  if (prefersReduced()) return;
+  event.preventDefault();
+  document.documentElement.classList.add('is-leaving');
+  setTimeout(() => { location.href = url.href; }, 560);
+});
+// Retour arrière depuis le cache : la page doit réapparaître sans voile
+window.addEventListener('pageshow', event => {
+  if (event.persisted) document.documentElement.classList.remove('is-leaving');
+});
+
+/* ------------------------------------------------------------------ Héros : ondes de lumière guillochées */
+// Des dizaines de filets champagne ondulent lentement ; leurs interférences dessinent un
+// guillochage soyeux. Un reflet spéculaire suit le pointeur (ou dérive seul) et les filets
+// s'écartent doucement autour de lui. Pause hors écran / onglet masqué, densité de pixels
+// plafonnée, version allégée sur mobile, image fixe en mouvement réduit.
+const initSilk = canvas => {
   if (!canvas.getContext) return;
   const ctx = canvas.getContext('2d');
-  const hero = canvas.parentElement;
-  const scope = canvas.closest('.hero, .page-main') || hero;
+  const host = canvas.parentElement;
+  const scope = canvas.closest('.hero, .page-main') || host;
   const density = Number(canvas.dataset.density) || 1;
-  const COLORS = { fibre: '111, 242, 220', spectre: '157, 140, 255', porteuse: '255, 181, 71', light: '238, 240, 255' };
-  let width = 0, height = 0, dpr = 1;
-  let nodes = [], packets = [], linkDistance = 150;
-  let running = false, visible = true, rafId = 0, lastTime = 0;
-  const pointer = { x: -9999, y: -9999, active: false };
-  let gradient = null;
-
-  const rand = (min, max) => min + Math.random() * (max - min);
+  let width = 0, height = 0, dpr = 1, small = false;
+  let lines = 0, step = 10;
+  let running = false, visible = true, rafId = 0, lastFrame = 0;
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, active: false, strength: 0 };
 
   const build = () => {
-    const rect = hero.getBoundingClientRect();
+    const rect = host.getBoundingClientRect();
     width = Math.max(1, rect.width);
     height = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 1.75);
+    small = width < 700;
+    dpr = Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const small = width < 700;
-    const count = Math.round(density * Math.min(small ? 34 : 86, Math.max(22, (width * height) / (small ? 15000 : 17000))));
-    linkDistance = small ? 112 : 158;
-    nodes = Array.from({ length: count }, (_, i) => ({
-      x: rand(0, width),
-      y: rand(0, height),
-      vx: rand(-0.16, 0.16),
-      vy: rand(-0.12, 0.12),
-      r: i % 9 === 0 ? rand(2.6, 3.4) : rand(1, 2),
-      hub: i % 9 === 0,
-      phase: rand(0, Math.PI * 2),
-      links: []
-    }));
-    packets = [];
-    gradient = ctx.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, `rgba(${COLORS.fibre}, 1)`);
-    gradient.addColorStop(1, `rgba(${COLORS.spectre}, 1)`);
+    lines = Math.round((small ? 24 : 44) * (0.6 + density * 0.4));
+    step = small ? 14 : 9;
+    pointer.x = pointer.tx = width * 0.72;
+    pointer.y = pointer.ty = height * 0.38;
   };
 
-  const spawnPacket = () => {
-    const from = nodes[Math.floor(Math.random() * nodes.length)];
-    if (!from || !from.links.length) return;
-    const to = from.links[Math.floor(Math.random() * from.links.length)];
-    packets.push({ a: from, b: to, t: 0, speed: rand(0.006, 0.014), hops: Math.floor(rand(3, 8)), warm: Math.random() < 0.22, trail: [] });
-  };
-
-  const draw = (time, animate) => {
-    const dt = animate ? Math.min(3, (time - lastTime) / 16.67 || 1) : 0;
-    lastTime = time;
+  const draw = time => {
     ctx.clearRect(0, 0, width, height);
-
-    // Déplacement des nœuds
-    for (const node of nodes) {
-      if (animate) {
-        node.x += node.vx * dt;
-        node.y += node.vy * dt;
-        if (node.x < -20) node.x = width + 20; else if (node.x > width + 20) node.x = -20;
-        if (node.y < -20) node.y = height + 20; else if (node.y > height + 20) node.y = -20;
-        if (pointer.active) {
-          const dx = node.x - pointer.x, dy = node.y - pointer.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < 14400 && d2 > 1) {
-            const push = (1 - Math.sqrt(d2) / 120) * 0.6 * dt;
-            node.x += (dx / Math.sqrt(d2)) * push;
-            node.y += (dy / Math.sqrt(d2)) * push;
-          }
-        }
-      }
-      node.links.length = 0;
+    const t = time * 0.001;
+    // Le reflet dérive seul (courbe de Lissajous) quand le pointeur est absent
+    if (!pointer.active) {
+      pointer.tx = width * (0.62 + 0.22 * Math.sin(t * 0.13));
+      pointer.ty = height * (0.4 + 0.18 * Math.sin(t * 0.21 + 1.3));
     }
+    pointer.x += (pointer.tx - pointer.x) * 0.06;
+    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    pointer.strength += ((pointer.active ? 1 : 0.35) - pointer.strength) * 0.04;
 
-    // Liens entre nœuds proches
-    ctx.strokeStyle = gradient;
-    ctx.lineWidth = 1;
-    const maxD2 = linkDistance * linkDistance;
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
+    const radius = Math.max(width, height) * (small ? 0.55 : 0.42);
+    const light = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, radius);
+    light.addColorStop(0, `rgba(236, 216, 170, ${0.30 + 0.32 * pointer.strength})`);
+    light.addColorStop(0.35, 'rgba(216, 191, 138, .17)');
+    light.addColorStop(1, 'rgba(200, 169, 110, .055)');
+    ctx.strokeStyle = light;
+    ctx.lineWidth = small ? 0.6 : 0.7;
+
+    const a1 = height * 0.07, a2 = height * 0.035;
+    const f1 = (Math.PI * 2) / (width * 0.95), f2 = (Math.PI * 2) / (width * 0.38);
+    const sigma = small ? 80 : 120;
+    const sigma2 = 2 * sigma * sigma;
+    const push = (small ? 14 : 26) * pointer.strength;
+    const span = height * 1.2;
+    for (let i = 0; i < lines; i++) {
+      const base = -height * 0.1 + (i + 0.5) * (span / lines);
+      ctx.beginPath();
+      for (let x = -step; x <= width + step; x += step) {
+        let y = base
+          + a1 * Math.sin(x * f1 + i * 0.21 + t * 0.16)
+          + a2 * Math.sin(x * f2 - i * 0.13 - t * 0.11);
+        const dx = x - pointer.x, dy = y - pointer.y;
         const d2 = dx * dx + dy * dy;
-        if (d2 < maxD2) {
-          a.links.push(b); b.links.push(a);
-          ctx.globalAlpha = (1 - Math.sqrt(d2) / linkDistance) * 0.32;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
+        // Écart continu (effet de lentille) : pas de cassure quand un filet passe sous le pointeur
+        if (d2 < sigma2 * 4) y += push * 1.6 * (dy / sigma) * Math.exp(-d2 / sigma2);
+        if (x === -step) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
+      ctx.stroke();
     }
-
-    // Le pointeur devient un nœud du réseau
-    if (pointer.active) {
-      const reach = linkDistance * 1.25;
-      ctx.strokeStyle = `rgb(${COLORS.spectre})`;
-      for (const node of nodes) {
-        const dx = node.x - pointer.x, dy = node.y - pointer.y;
-        const d = Math.sqrt(dx * dx + dy * dy);
-        if (d < reach) {
-          ctx.globalAlpha = (1 - d / reach) * 0.7;
-          ctx.beginPath(); ctx.moveTo(pointer.x, pointer.y); ctx.lineTo(node.x, node.y); ctx.stroke();
-        }
-      }
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = `rgb(${COLORS.spectre})`;
-      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 3, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Nœuds
-    for (const node of nodes) {
-      const pulse = animate ? 0.5 + 0.5 * Math.sin(time / 900 + node.phase) : 0.6;
-      if (node.hub) {
-        ctx.globalAlpha = 0.12 + pulse * 0.12;
-        ctx.fillStyle = `rgb(${COLORS.fibre})`;
-        ctx.beginPath(); ctx.arc(node.x, node.y, node.r * 3.4, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = node.hub ? 0.95 : 0.45 + pulse * 0.3;
-      ctx.fillStyle = node.hub ? `rgb(${COLORS.fibre})` : `rgb(${COLORS.light})`;
-      ctx.beginPath(); ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Paquets qui circulent de nœud en nœud
-    if (animate) {
-      const target = Math.round((width < 700 ? 7 : 16) * density);
-      if (packets.length < target && Math.random() < 0.08 * dt) spawnPacket();
-      for (let i = packets.length - 1; i >= 0; i--) {
-        const p = packets[i];
-        p.t += p.speed * dt;
-        if (p.t >= 1) {
-          p.hops -= 1;
-          const next = p.b.links.filter(n => n !== p.a);
-          if (p.hops <= 0 || !next.length) { packets.splice(i, 1); continue; }
-          p.a = p.b; p.b = next[Math.floor(Math.random() * next.length)]; p.t = 0;
-        }
-        const x = p.a.x + (p.b.x - p.a.x) * p.t;
-        const y = p.a.y + (p.b.y - p.a.y) * p.t;
-        p.trail.push(x, y);
-        if (p.trail.length > 16) p.trail.splice(0, 2);
-        const color = p.warm ? COLORS.porteuse : COLORS.fibre;
-        for (let k = 0; k < p.trail.length; k += 2) {
-          ctx.globalAlpha = (k / p.trail.length) * 0.5;
-          ctx.fillStyle = `rgb(${color})`;
-          ctx.beginPath(); ctx.arc(p.trail[k], p.trail[k + 1], 1.4, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 0.25;
-        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
   };
 
   const loop = time => {
     if (!running) return;
-    draw(time, true);
+    // Mobile : environ 30 images/s suffisent à ce mouvement lent
+    if (!small || time - lastFrame > 30) { draw(time); lastFrame = time; }
     rafId = requestAnimationFrame(loop);
   };
   const start = () => {
     if (running || prefersReduced() || !visible || document.hidden) return;
     running = true;
-    lastTime = performance.now();
     rafId = requestAnimationFrame(loop);
   };
   const stop = () => { running = false; cancelAnimationFrame(rafId); };
-  const staticFrame = () => draw(performance.now(), false);
+  const staticFrame = () => { pointer.strength = 0.35; draw(8000); };
 
   build();
   if (prefersReduced()) staticFrame(); else start();
@@ -689,21 +687,21 @@ const initNetwork = canvas => {
   const onResize = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      const rect = hero.getBoundingClientRect();
+      const rect = host.getBoundingClientRect();
       // Sur mobile, la barre d'adresse change la hauteur : on ne reconstruit que si l'écart est important
       if (Math.abs(rect.width - width) < 2 && Math.abs(rect.height - height) < 120) return;
       build();
       if (!running) staticFrame();
     }, 180);
   };
-  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(hero);
+  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(host);
   else window.addEventListener('resize', onResize);
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       visible = entries[0].isIntersecting;
       if (visible) start(); else stop();
-    }).observe(hero);
+    }).observe(host);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
   reduceMotionQuery.addEventListener('change', () => {
@@ -712,12 +710,12 @@ const initNetwork = canvas => {
 
   if (finePointer.matches) {
     scope.addEventListener('pointermove', event => {
-      const rect = hero.getBoundingClientRect();
-      pointer.x = event.clientX - rect.left;
-      pointer.y = event.clientY - rect.top;
-      pointer.active = pointer.y >= 0 && pointer.y <= rect.height;
+      const rect = host.getBoundingClientRect();
+      pointer.tx = event.clientX - rect.left;
+      pointer.ty = event.clientY - rect.top;
+      pointer.active = pointer.ty >= 0 && pointer.ty <= rect.height;
     }, { passive: true });
     scope.addEventListener('pointerleave', () => { pointer.active = false; });
   }
 };
-document.querySelectorAll('.hero-canvas').forEach(initNetwork);
+document.querySelectorAll('.hero-canvas').forEach(initSilk);

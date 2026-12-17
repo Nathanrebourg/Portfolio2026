@@ -1,3 +1,122 @@
+# Thème luxe 2026 : « Maison »
+
+Nouvelle direction artistique appliquée à toutes les pages (`index.html`, `404.html`, `pages/*.html`), sans changer la structure du site : il reste statique (HTML, CSS et JS vanilla, sans build). Ce thème remplace le thème « Signal » décrit plus bas.
+
+### Direction visuelle
+- **Concept** : luxe contemporain, entre une maison parisienne, la haute horlogerie et l’édition d’architecture. Toute trace d’espace, de réseau de nœuds, de néon menthe/cyan et d’esthétique cyber est retirée.
+- **Palette** :
+  - obsidienne `#0B0A09` et anthracite `#12100E` ;
+  - ivoire `#F4EFE6` et albâtre `#EAE2D3` ;
+  - champagne `#C8A96E` / `#D8BF8A`, réservé aux filets de 1 px, aux micro-accents et aux reflets.
+- **Accent sur fond clair** : sur l’ivoire, l’accent passe en bronze `#7A5C2E`. L’or sur ivoire n’atteint que 1,96:1 ; le bronze atteint 5,4:1.
+- **Contrastes vérifiés (WCAG AA)** :
+  - ivoire sur obsidienne : 17,3:1 ;
+  - texte secondaire sur obsidienne : 7,6:1 ;
+  - texte secondaire sur ivoire : 7,0:1 ;
+  - bronze sur albâtre : 4,8:1.
+- **Rythme** : les sections alternent l’obsidienne et l’ivoire.
+  - Accueil :
+    - héros, entrepreneuriat, terminal et contact sur fond obsidienne ;
+    - projets, parcours (albâtre), compétences et « Au-delà de l’écran » sur fond ivoire.
+  - Pages projet : l’en-tête, la démo et les aperçus sont sur fond sombre ; le corps de l’étude de cas est une bande ivoire.
+  - Page À propos : les valeurs et les ambitions sont sur fond ivoire.
+  - Les visuels de projet restent des « écrins » d’obsidienne posés sur l’ivoire.
+- **Typographie** :
+  - Cormorant Garamond (300 à 500 et italiques) pour les titres, en grandes tailles, avec des italiques en accent ;
+  - Plus Jakarta Sans pour le texte ;
+  - micro-titres en petites capitales espacées (≈ 0,2 em), précédés d’un filet ;
+  - Google Fonts avec `display=swap`, et des polices de repli Georgia / Times New Roman et système.
+- **Formes** : angles droits, filets fins, portrait en arche avec un passe-partout champagne, et une lunette d’horlogerie graduée qui tourne lentement autour du texte « Réseaux — Code — Contenu — Entreprendre ». Les visuels de projet portent un guillochage CSS discret.
+- **Favicon** : monogramme « nr. » en italique dans un cercle champagne. La balise `theme-color` vaut `#0B0A09` sur toutes les pages.
+
+### Fond et héros
+- **Ondes de lumière guillochées** : le canvas du réseau est remplacé par des dizaines de filets champagne qui ondulent lentement. Leurs interférences dessinent un guillochage soyeux.
+  - Un reflet spéculaire suit le pointeur, et les filets s’écartent autour de lui comme sous une lentille. Sans pointeur, le reflet dérive seul.
+  - Le même fond, plus léger, est utilisé sur les pages intérieures et la 404.
+- **Optimisations** :
+  - pause hors écran et quand l’onglet est masqué ;
+  - densité de pixels plafonnée à 1,5 (1,25 sur mobile) ;
+  - moins de filets et environ 30 images/s sur mobile ;
+  - une seule image fixe en mouvement réduit.
+
+### Animations (courbe `cubic-bezier(0.22, 1, 0.36, 1)`)
+- **Transitions de page** : un voile d’obsidienne bordé d’un filet champagne se lève à l’arrivée et remonte avant de quitter la page.
+  - Ignoré pour les liens externes, les téléchargements, les nouveaux onglets, les ancres de la même page et en mouvement réduit.
+  - Le retour arrière depuis le cache est géré.
+  - Les View Transitions du thème précédent sont retirées.
+- **Titres** :
+  - titre du héros : lignes qui montent derrière un masque, puis un reflet satiné qui traverse le texte une seule fois ;
+  - titres de section (h2) : mot par mot, derrière un masque ;
+  - titres des pages intérieures : lettre par lettre, derrière un masque.
+- **Apparitions** :
+  - les filets des micro-titres et des en-têtes de section se dessinent ;
+  - les photos s’ouvrent comme un rideau ;
+  - les blocs montent en cascade, plus lentement qu’avant.
+- **Compteurs** conservés : 40 000+ abonnés et près de 10 000 € générés.
+- **Cartes projet** : reflet satiné et lumière qui suivent le pointeur. L’inclinaison est réduite (2 à 3°).
+- **Boutons** : rectangulaires, en petites capitales, avec un reflet champagne au survol et un effet magnétique adouci.
+- **Curseur** : un anneau fin et un point champagne, uniquement avec un pointeur précis.
+- **Bandeau défilant** : texte serif qui alterne romain et italique, avec des losanges champagne. Il est plus lent qu’avant.
+- **En-tête** : il s’efface quand on descend et réapparaît dès qu’on remonte, ou quand le focus clavier y entre.
+- **Barre de progression** : un filet de 1 px.
+- **Frise du parcours** : un filet bronze et or se dessine vers le bas. Un losange l’accompagne, et chaque étape s’allume quand il l’atteint.
+- **Terminal** : panneau obsidienne et champagne. Les commandes et les faits sont inchangés.
+- **Page 404** : le concept « Signal perdu » et le trajet de la requête sont conservés, restylés en lignes fines. La détection de base relative (sondes HEAD, `<base>`, `document.write` de `site.css` et `site.js`, correction des ancres, `noscript`) est intacte.
+
+### Robustesse et accessibilité (inchangées ou renforcées)
+- **Apparitions** :
+  - sans JS, tout est visible ;
+  - un filet CSS de secours rend tout visible après 2,5 s si le script échoue ;
+  - les animations d’entrée sont figées après 4,2 s ;
+  - en mouvement réduit, tout est affiché d’emblée ;
+  - les titres découpés en mots ou en masques restent couverts par ces mêmes garanties.
+- **Navigation et focus** : lien d’évitement, focus visible (contour champagne ou bronze selon le fond), menu mobile plein écran (Échap, focus piégé) et `aria-current` sont conservés.
+
+### Contenu
+- Aucun texte de présentation, lien, URL, champ de formulaire (Formspree), lien vers le CV, vidéo, image ni balise meta/OG n’a changé. Les mentions `[À COMPLÉTER …]` restent en place.
+- **Textes qui décrivaient le thème** : seuls ces passages ont été mis à jour, pour rester exacts.
+  - Page « Ce portfolio » :
+    - le texte de « Une identité personnelle » décrit maintenant la nouvelle palette ;
+    - « Un réseau comme signature » devient « Une onde comme signature » ;
+    - le texte alternatif du visuel est mis à jour.
+  - Accueil : le texte alternatif du visuel « Ce portfolio » est mis à jour.
+  - Confidentialité : « Le réseau animé » devient « Le fond animé ».
+- **Séparateurs** : les étoiles « ✦ » du bandeau et de la lunette sont remplacées par des losanges dessinés en CSS et des tirets.
+- **Pages de redirection** : elles chargent maintenant les polices du thème.
+- **Image de partage** : `partage-nathan-rebourg.png` n’est pas modifiée.
+
+### Deuxième passe de finition
+- **Rythme vertical** : une échelle unique remplace les marges ad hoc.
+  - `--space-section` va de 88 à 136 px, `--space-block` de 64 à 96 px et `--space-group` de 40 à 56 px.
+  - Les grands vides de fin de section sont réduits : fin des projets, fin du bloc « Comprendre les entreprises », pages intérieures.
+  - Le décalage entre les cartes projet est réduit pour que les colonnes finissent ensemble.
+  - Le terminal n’a plus de hauteur minimale : l’invite suit directement le texte d’accueil.
+- **Parcours** : sous le titre (qui reste collant à l’écran), un cadran d’horlogerie décoratif (`aria-hidden`) apparaît. Son aiguille suit la progression du filet dans la frise, ce qui équilibre la colonne de gauche. Il est masqué sous 860 px.
+- **Lisibilité** :
+  - texte courant à 17 px ;
+  - paragraphe du héros plus grand, en graisse 400 et plus clair (11,8:1) ;
+  - gris secondaires éclaircis sur fond sombre (9,2:1) et assombris sur ivoire (7,0 à 7,9:1) ;
+  - micro-titres agrandis d’environ 6 % ;
+  - nom du pied de page relevé à 3,7:1.
+- **Ouverture** :
+  - le voile d’entrée affiche le monogramme « nr. » dans un sceau champagne, puis se lève (≈ 1,15 s) ;
+  - un geste ou une touche le fait disparaître aussitôt ;
+  - il est absent en mouvement réduit et masqué pour les lecteurs d’écran ;
+  - les animations du héros et des titres démarrent juste après.
+- **Mobile et cibles tactiles** : tous les liens et boutons isolés font au moins 44 px.
+  - Sont concernés : liens texte, liens de retour, pied de page, puces et champ du terminal, titres de projet, liens « Avec … », menu.
+  - Les liens insérés dans une phrase gardent leur taille de texte.
+  - Vérification automatisée à 390 px sur toutes les pages.
+
+### Vérifications effectuées (Playwright, Chromium headless)
+- Index, toutes les pages de `pages/` et la 404 (à la racine et sous `/Portfolio2026/…`) parcourues à 1440 px et 390 px :
+  - aucune erreur JS ;
+  - aucune ressource en échec (hors sondes HEAD attendues de la 404) ;
+  - aucun débordement horizontal ;
+  - aucun élément `[data-reveal]` resté masqué.
+- Mouvement réduit, mode sans JS, menu mobile (focus, Échap), terminal et transition de page testés.
+- Deuxième passe : même campagne relancée après les ajustements. Ont aussi été vérifiés : l’audit des cibles tactiles, l’ouverture passable et le cadran.
+
 # Refonte 2026 : thème « Signal »
 
 ## En bref

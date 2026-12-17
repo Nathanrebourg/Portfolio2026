@@ -1,3 +1,97 @@
+# Passe « studio » 2026 : recherche rapide, visionneuse, système graphique
+
+Passe d’enrichissement sur le thème Obsidienne / Albâtre. Le contenu reste identique : textes, chiffres (40 000+ abonnés, près de 10 000 €), les deux mentions `[À COMPLÉTER …]`, formulaire Formspree (même action, mêmes champs), CV, vidéo NRclip, liens, balises OG, script de base de la 404 (PR #2), sélecteur de mode et `localStorage`, voile de session (`sessionStorage`).
+
+### Recherche rapide (⌘K / Ctrl K)
+- **Partout** : accueil, pages intérieures et 404, y compris sous une URL imbriquée (`/Portfolio2026/pages/introuvable.html`).
+- **Déclencheurs** :
+  - un badge discret « ⌘ K » (ou « Ctrl K ») dans l’en-tête, réduit à une loupe jusqu’à 1 180 px et masqué entre 861 et 1 023 px, où l’en-tête est déjà plein (le raccourci reste actif) ;
+  - une ligne « Recherche rapide » dans le menu mobile ;
+  - le raccourci clavier. Sur Mac, Ctrl K reste « effacer la ligne » dans les champs de saisie. Aucune touche simple n’est interceptée : le formulaire et le terminal ne sont pas gênés.
+- **Contenu** :
+  - navigation : Accueil, Projets, Entrepreneuriat, Parcours, Compétences, Terminal, Contact, À propos, Confidentialité ;
+  - projets : NRclip, Liaison, Anyme Rediffs, Ce portfolio ;
+  - actions : télécharger le CV, basculer Obsidienne / Albâtre en direct (la palette reste ouverte), ouvrir le terminal (focus sur la saisie), aller au formulaire (focus sur le nom).
+- **Recherche** : filtrage instantané insensible aux accents et à la casse, mots-clés par entrée, terme trouvé souligné, état « aucun résultat ».
+- **Accessibilité** :
+  - `role="dialog"` et `aria-modal`, combobox et listbox avec `aria-activedescendant` ;
+  - ↑ / ↓ (en boucle), Entrée, Échap ;
+  - reste de la page rendu `inert`, piège Tab, focus restitué à l’élément d’origine (ou au bouton du menu sur mobile) ;
+  - nombre de résultats annoncé.
+- **Chemins** : la racine du site est déduite de l’URL réelle de `assets/site.js`. Cela équivaut à `""` sur l’accueil, à `"../"` sur `pages/*.html` et, sur la 404, à la `<base>` détectée par le script de la PR #2.
+- **Style** :
+  - fenêtre anthracite (albâtre en mode clair), filet champagne / bronze de 1 px et équerres ;
+  - fond flouté, titre en Cormorant italique, entrées en Plus Jakarta Sans, pastilles de touches ;
+  - entrée et sortie en fondu, immédiates en mouvement réduit.
+
+### Visionneuse éditoriale
+- **Images concernées** :
+  - photos « Au-delà de l’écran » de l’accueil ;
+  - trois photos de la page À propos ;
+  - aperçus anonymisés de Liaison : le lien vers l’image est intercepté et fonctionne toujours sans JavaScript.
+- **Images exclues** : portraits, miniatures YouTube (elles restent des liens vers YouTube) et icônes.
+- **Déclenchement** : chaque image devient un bouton, actionnable au clic, avec Entrée ou Espace. Un médaillon « agrandir » cerclé de champagne apparaît au survol et au focus ; il reste visible sur écran tactile.
+- **Vitrine obsidienne** :
+  - légende en Cormorant italique, avec un micro-titre issu de la légende ou du titre de la rubrique, et la note de la figure pour Liaison ;
+  - compteur « 1 — 3 » ;
+  - boutons précédent / suivant, ← → Début Fin, glissement tactile ;
+  - fermeture par Échap, la croix ou un clic sur le fond.
+- **Accessibilité** : `aria-modal`, page `inert`, piège Tab, focus restitué au déclencheur, position annoncée (« Image 2 sur 3 : … »).
+- **Mise en page** : l’image tient toujours dans la fenêtre avec sa légende. Une petite image n’est pas agrandie au-delà du double de sa taille réelle.
+
+### Système graphique (page Ce portfolio)
+- **Nouvelle section « Nuancier et typographie »** : six teintes (Obsidienne `#0B0A09`, Anthracite `#12100E`, Albâtre `#F5F0E6`, Ivoire `#EAE2D3`, Champagne `#C8A96E`, Bronze `#7A5C2E`), chacune avec son rôle dans le site. Un clic ou Entrée copie le code HEX (`navigator.clipboard`, avec repli `execCommand`). La pastille affiche « Copié ✓ » et un toast confirme : « #C8A96E copié ».
+- **Specimen** :
+  - Cormorant Garamond en romain et en italique (Aa, « Des idées. Du code. Du concret. », alphabet) ;
+  - Plus Jakarta Sans : texte courant, graisses 300 à 600, micro-titre espacé en capitales.
+
+### Notifications
+- **Toast réutilisable** : obsidienne et filet champagne dans les deux modes, dans une région `role="status"` polie. Il sert à la copie HEX, au changement de mode, au CV et au formulaire.
+
+### Formulaire de contact
+- **Action et champs inchangés** : même action Formspree, mêmes noms et attributs.
+- **`novalidate` posé par le script** : sans JavaScript, la validation native du navigateur reste active.
+- **Messages en ligne en français** sous chaque champ, avec `aria-invalid` et `aria-describedby`. Ils sont vérifiés à la sortie du champ et corrigés en direct pendant la saisie. Ils couvrent le nom, l’adresse e-mail (format) et le message (« Encore 3 caractères… »).
+- **Soumission** : le focus va au premier champ en erreur et un toast récapitule. Une fois le formulaire valide, l’envoi passe par Formspree comme avant (fetch). La soumission classique reste le repli sans fetch.
+- **Compteur discret** « 0 / 6 000 », en bronze ou champagne près de la limite.
+
+### SEO et métadonnées
+- **`robots.txt`** : indexation autorisée et lien vers le sitemap.
+- **`sitemap.xml`** : accueil et six pages publiques. La 404 et les pages de redirection sont exclues.
+- **JSON-LD `Person`** sur l’accueil, limité aux faits du site :
+  - nom, URL GitHub Pages, portrait ;
+  - poste en alternance chez Orange ;
+  - IUT de Roanne (Université Jean Monnet Saint-Étienne) ;
+  - domaines cités ;
+  - LinkedIn, GitHub, YouTube @AnymeRediffs.
+- **Point à trancher** : les balises `canonical` et `og:url` existantes pointent toujours vers `nathan-rebourg.greybead8193.chatgpt.site`. Elles ont été laissées telles quelles et diffèrent des URL GitHub Pages du sitemap.
+
+### Performance et micro-typographie
+- **Portraits** : `width` / `height` corrigés de 3000 × 3999 à 1200 × 1600, le format réel des fichiers. Ils restent en chargement immédiat (`fetchpriority="high"`).
+- **Images** : `decoding="async"` ajouté à l’aperçu Liaison et à l’avatar. Toutes les images ont des dimensions exactes (ratio vérifié par rapport au fichier). Celles sous la ligne de flottaison sont en `loading="lazy"`.
+- **Espaces insécables** :
+  - 45 corrections dans le texte visible : espace insécable avant « : » et dans « », espace fine insécable avant ; ? ! ;
+  - exclus : attributs, scripts, `kbd` et `code`, invite du terminal et mentions `[À COMPLÉTER …]` ;
+  - les titres animés mot à mot ne coupent plus sur ces espaces.
+
+### Vérifications (Playwright, Chromium headless)
+- **Couverture** : 11 URL (accueil, 6 pages, 404 directe, `/pages/nope.html`, `/a/b/c`) × Obsidienne / Albâtre × 1 440 px / 390 px, sous `/Portfolio2026/` avec une 404 de repli comme sur GitHub Pages.
+- **Résultats** :
+  - 0 erreur JS ;
+  - 0 ressource en échec (seules restent les sondes `HEAD index.html` volontaires du script de la 404) ;
+  - 0 élément `[data-reveal]` masqué après défilement ;
+  - 0 débordement horizontal ;
+  - dimensions d’images exactes.
+- **270 contrôles d’interaction**, tous réussis :
+  - palette : ouverture au raccourci et au bouton, recherche, flèches, Entrée, Échap, piège de focus, restitution du focus, bascule de mode, terminal, formulaire ;
+  - liens et téléchargement du CV depuis l’accueil, `pages/` et la 404 imbriquée ;
+  - menu mobile ;
+  - visionneuse : clic, Entrée, Espace, ← →, boucle, Échap, fond, mobile, mouvement réduit ;
+  - copie HEX et toast ;
+  - validation et envoi simulé du formulaire ;
+  - contrastes AA de la palette, du nuancier, du specimen, des erreurs, du toast et de la visionneuse dans les deux modes.
+- **En-tête** : aucun élément ne déborde de 861 à 1 440 px.
+
 # Passe de finition 2026 : Obsidienne / Albâtre
 
 Passe de polissage sur le thème « Maison », sans changer le contenu : textes, chiffres (40 000+ abonnés, près de 10 000 €), deux mentions `[À COMPLÉTER …]`, formulaire Formspree, CV, vidéo NRclip, liens, balises OG et script de base de la 404 (PR #2) sont conservés à l’identique.

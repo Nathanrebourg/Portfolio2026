@@ -35,7 +35,7 @@ def side(title,items,y):
  return y-17
 y=635
 y=side('Contact',['<link href="mailto:nathanreb69@gmail.com">nathanreb69@gmail.com</link>','06 74 24 80 73','Lyon / Roanne','Permis B'],y)
-y=side('En ligne',['<link href="https://www.linkedin.com/in/nathan-rebourg-901783333">LinkedIn / Nathan Rebourg</link>','<link href="https://github.com/Nathanrebourg">GitHub / Nathanrebourg</link>','<link href="https://www.youtube.com/@AnymeRediffs">YouTube / Anyme Rediffs</link>','<link href="https://nathan-rebourg.greybead8193.chatgpt.site">Portfolio / projets et démos</link>'],y)
+y=side('En ligne',['<link href="https://www.linkedin.com/in/nathan-rebourg-901783333">LinkedIn / Nathan Rebourg</link>','<link href="https://github.com/Nathanrebourg">GitHub / Nathanrebourg</link>','<link href="https://www.youtube.com/@AnymeRediffs">YouTube / Anyme Rediffs</link>','<link href="https://nathanrebourg.github.io/Portfolio2026">Portfolio / projets et démos</link>'],y)
 y=side('Compétences',['HTML, CSS, JavaScript','Python, Git et GitHub','Automatisation vidéo, FFmpeg','Docker, interfaces web','Montage et formats courts','Planification et coordination'],y)
 y=side('Langues',['Anglais : niveau scolaire B1','Allemand : niveau scolaire B2'],y)
 y=side('Centres d’intérêt',['Investissement, automobile','Sport, voyages','Musique, saxophone'],y)
